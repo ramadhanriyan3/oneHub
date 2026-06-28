@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id      String  @id @default(uuid()) @db.Uuid
+  email   String  @unique
+  name    String?
+  password String
+  phone   String?
+  photo   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  merchants Merchant[]
+}
+
+model Category {
+  id      String @id @default(uuid()) @db.Uuid
+  name    String
+  photo   String
+  tagline String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+}
+
+model Product {
+  id          String  @id @default(uuid()) @db.Uuid
+  name        String  @unique
+  thumbnail   String
+  about       String
+  price       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  isPopular  Boolean @default(false)
+  categoryId String  @db.Uuid
+
+  warehouses WarehouseProduct[]
+  merchants MerchantProduct[]
+  transactions TransactionProducts[]
+
+  category Category @relation(fields:[categoryId], references:[id], onDelete: Restrict)
+    
+}
+
+model Warehouse {
+  id      String @id @default(uuid()) @db.Uuid
+  name    String
+  address String
+  photo   String
+  phone   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products WarehouseProduct[]
+}
+
+model WarehouseProduct {
+  id           String @id @default(uuid()) @db.Uuid
+  warehouseId String? @db.Uuid
+  productId   String? @db.Uuid
+  stock Int
+  createdAt   DateTime @default(now())
+
+  product Product? @relation(fields: [productId], references: [id])
+  warehouse Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([warehouseId, productId])
+  
+}
+
+model Merchant {
+  id        String @id @default(uuid()) @db.Uuid
+  name      String
+  address   String
+  photo     String
+  phone     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  keeperId String? @db.Uuid
+
+  Products MerchantProduct[]
+  transactions Transaction[]
+
+  keeper User? @relation(fields: [keeperId], references: [id], onDelete: SetNull)
+}
+
+model MerchantProduct {
+  id          String @id @default(uuid()) @db.Uuid
+  merchantId String? @db.Uuid
+  productId  String? @db.Uuid
+  stock Int
+  createdAt   DateTime @default(now())
+
+  merchant Merchant? @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, productId])
+}
+
+enum TransactionStatus {
+   SUCCESS
+   PENDING
+   FAILED
+}
+
+model Transaction {
+  id          String @id @default(uuid()) @db.Uuid
+  name        String
+  phone       String
+  sub_total   Int
+  tax_total   Int
+  grand_total Int
+  status    TransactionStatus @default(PENDING)
+  createdAt   DateTime @default(now())
+  merchantId String? @db.Uuid
+  Products TransactionProducts[]
+  
+  merchant Merchant? @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+}
+
+model TransactionProducts {
+  id             String @id @default(uuid()) @db.Uuid
+  productId     String? @db.Uuid
+  transactionId String? @db.Uuid
+  quantity       Int
+  price          Int
+  sub_total      Int
+  createdAt   DateTime @default(now())
+
+
+  product Product? @relation(fields: [productId], references: [id], onDelete: Restrict)
+  transaction Transaction? @relation(fields: [transactionId], references: [id] )
+
+  @@unique([transactionId, productId])
+}
